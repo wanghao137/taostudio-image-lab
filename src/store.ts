@@ -256,7 +256,7 @@ function getReferencedImageIds(state: AppState): Set<string> {
 }
 
 const ERROR_TOAST_MAX_LENGTH = 80
-type ToastType = 'info' | 'success' | 'error'
+type ToastType = 'info' | 'success' | 'warning' | 'error'
 
 export function getErrorToastMessage(message: string): string {
   const text = message.trim()

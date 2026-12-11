@@ -1,5 +1,46 @@
 // ===== 设置 =====
 
+import type { IMAGE_PARAMETER_VALUES } from './domain/image/parameterSchema'
+export { IMAGE_PARAMETER_VALUES, IMAGE_SAFETY_TOLERANCES, IMAGE_THINKING_LEVELS, IMAGE_BACKGROUNDS, OUTPUT_IMAGE_COUNT_RANGE, OUTPUT_COMPRESSION_RANGE } from './domain/image/parameterSchema'
+
+export type ImageChoiceParameter = keyof typeof IMAGE_PARAMETER_VALUES
+export type DisabledParameterValues = { [K in ImageChoiceParameter]?: Array<typeof IMAGE_PARAMETER_VALUES[K][number]> }
+export type ImageCapabilityValue = string | number | boolean
+export type ImageCapabilityParameter = keyof TaskParams | 'input_image_count' | 'mask'
+export type ImageCapabilityRange = { min?: number; max?: number }
+export interface ImageParameterLimit extends ImageCapabilityRange {
+  allowed?: readonly ImageCapabilityValue[]
+  excluded?: readonly ImageCapabilityValue[]
+  required?: true
+}
+export interface ImageCapabilityRule {
+  when?: Partial<Record<ImageCapabilityParameter | 'mode', ImageCapabilityValue | readonly ImageCapabilityValue[] | ImageCapabilityRange>>
+  params: Partial<Record<ImageCapabilityParameter, false | ImageParameterLimit>>
+  reason?: string
+}
+export interface CustomProviderModelMapping {
+  capabilityRules?: ImageCapabilityRule[]
+  disabledParameterValues?: DisabledParameterValues
+  models: string[]
+  imageSize?: CustomProviderImageSize
+  submit: CustomProviderSubmitMapping
+  editSubmit?: CustomProviderSubmitMapping
+  poll?: CustomProviderPollMapping
+}
+export interface RemoteImageOutput {
+  requestIndex: number
+  url: string
+  downloadError?: string
+  actualParams?: Partial<TaskParams>
+  revisedPrompt?: string
+}
+export interface TaskAsyncJob {
+  kind: 'fal' | 'custom'
+  jobId: string
+  endpoint?: string
+  recoverable: boolean
+}
+
 export type ApiMode = 'images' | 'responses'
 export const REASONING_EFFORT_VALUES = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
 export type ReasoningEffort = typeof REASONING_EFFORT_VALUES[number]
@@ -28,7 +69,7 @@ export const ZIP_DOWNLOAD_ROUTE_VALUES = [
 ] as const
 export type ZipDownloadRoute = typeof ZIP_DOWNLOAD_ROUTE_VALUES[number]
 export const DEFAULT_ZIP_DOWNLOAD_ROUTES: ZipDownloadRoute[] = ['task-selection', 'favorite-collection-selection']
-export type BuiltInApiProvider = 'openai' | 'google' | 'xai' | 'sb2api-async' | 'fal'
+export type BuiltInApiProvider = 'openai' | 'google' | 'xai' | 'bytedance' | 'new-api' | 'sb2api-async' | 'fal'
 export type ApiProvider = BuiltInApiProvider | string
 export type CustomProviderTemplate = 'http-image'
 export const DEFAULT_STREAM_PARTIAL_IMAGES = 1
@@ -58,6 +99,7 @@ export interface CustomProviderSubmitMapping {
   taskIdPath?: string
   result?: CustomProviderResultMapping
   omitValues?: Record<string, Array<string | number | boolean>>
+  disabledParameterValues?: DisabledParameterValues
 }
 
 export interface CustomProviderPollMapping {
@@ -82,18 +124,21 @@ export interface CustomProviderDefinition {
   id: string
   name: string
   template?: CustomProviderTemplate
+  capabilityRules?: ImageCapabilityRule[]
+  disabledParameterValues?: DisabledParameterValues
+  modelList?: {
+    path: string
+    listPath?: string
+    idPath?: string
+    nextCursorPath?: string
+    cursorParam?: string
+  }
   imageSize?: CustomProviderImageSize
   submit: CustomProviderSubmitMapping
   editSubmit?: CustomProviderSubmitMapping
   poll?: CustomProviderPollMapping
   /** 按顺序匹配模型 ID，支持 * 通配符；匹配后使用整套接口映射 */
-  modelOverrides?: Array<{
-    models: string[]
-    imageSize?: CustomProviderImageSize
-    submit: CustomProviderSubmitMapping
-    editSubmit?: CustomProviderSubmitMapping
-    poll?: CustomProviderPollMapping
-  }>
+  modelOverrides?: CustomProviderModelMapping[]
 }
 
 export interface ApiProfile {
@@ -336,6 +381,8 @@ export interface TaskParams {
   transparent_output: boolean
   background?: 'auto' | 'transparent' | 'opaque'
   watermark?: boolean
+  /** fal.ai Nano Banana 系列安全容忍度 1-6（默认 4，上游 v0.9.11） */
+  safety_tolerance?: '1' | '2' | '3' | '4' | '5' | '6'
   /** 编辑任务输入图比例预处理策略（仅 size 为具体尺寸时有意义）：
    *  auto=输入图比例与目标偏差 >2% 时按 crop 处理；off=不做预处理。
    *  网关编辑链路输出画幅=输入图原尺寸，预处理输入图是控画幅的主力手段。 */
@@ -479,6 +526,7 @@ export interface ImageTaskLink {
 }
 
 export interface ImageParameterControl {
+  allowedValues?: ReadonlyArray<string | number | boolean>
   type: 'string' | 'enum' | 'boolean' | 'integer'
   visible: boolean
   disabledReason?: string
@@ -514,6 +562,13 @@ export interface TaskRecord {
   apiMode?: ApiMode
   /** 生成时使用的模型 ID */
   apiModel?: string
+  /** 上游 v0.9.9：fal/自定义异步任务统一载荷；与旧 falRequestId/falEndpoint 字段并存 */
+  asyncJob?: TaskAsyncJob
+  /** 上游 v0.9.9：链接下载失败的远端输出，任务保留为成功态 */
+  remoteOutputs?: RemoteImageOutput[]
+  downloadedImageUrls?: string[]
+  removedOutputImageIndices?: number[]
+  searchPreferences?: string[]
   /** fal.ai 队列请求 ID，用于连接断开后的结果恢复 */
   falRequestId?: string
   /** fal.ai 队列 endpoint，用于连接断开后的状态和结果查询 */
@@ -828,6 +883,8 @@ export interface FalImageFile {
 }
 
 export interface FalApiResponse {
+  svg?: string
+  preview_image?: string
   grounding_metadata?: { searchEntryPoint?: { renderedContent?: string }; sourceRendering?: unknown; sources?: unknown[] }
   images?: FalImageFile[]
   image?: FalImageFile | string

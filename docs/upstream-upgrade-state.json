@@ -1,7 +1,7 @@
 {
   "upstreamRepo": "https://github.com/CookSleep/gpt_image_playground.git",
-  "upstreamRef": "v0.9.5",
-  "lastAppliedCommit": "5514e61c2a9d843cfd2438849ce16c42bab6a77a",
-  "upgradedAt": "2026-11-18T09:59:42.757Z",
+  "upstreamRef": "v0.9.11",
+  "lastAppliedCommit": "0403d6f99f0628c15f7fb35a27173439be3f2749",
+  "upgradedAt": "2026-12-11T09:45:17.297Z",
   "notes": "Updated by transactional three-way upstream migration. TaoStudio behavior contracts require independent verification."
 }

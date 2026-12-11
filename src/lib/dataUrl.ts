@@ -1,4 +1,4 @@
-const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
+export const IMAGE_MIME_BY_EXTENSION: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -51,3 +51,11 @@ export async function blobToDataUrl(blob: Blob, fallbackMime = 'application/octe
 export function fileToDataUrl(file: File): Promise<string> {
   return blobToDataUrl(file, file.type || 'application/octet-stream')
 }
+
+export function getImageExtension(mime: string) {
+  const type = mime.split(';', 1)[0].toLowerCase()
+  return IMAGE_EXTENSION_BY_MIME.get(type) ?? /^image\/(\w+)$/.exec(type)?.[1]
+}
+
+// upstream v0.9.11：MIME -> 扩展名逆查（getImageExtension 使用）
+const IMAGE_EXTENSION_BY_MIME = new Map(Object.entries(IMAGE_MIME_BY_EXTENSION).map(([ext, mime]) => [mime, ext]))

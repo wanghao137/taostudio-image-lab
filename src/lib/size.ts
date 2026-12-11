@@ -1,7 +1,7 @@
 import type { TaskParams } from '../types'
 import { COMMON_SIZE_PRESETS, calculateImageSize as calculateCoreImageSize } from '../../packages/image-job-core/index.mjs'
 
-const SIZE_PATTERN = /^\s*(\d+)\s*[xX×]\s*(\d+)\s*$/
+export const SIZE_PATTERN = /^\s*(\d+)\s*[xX×]\s*(\d+)\s*$/
 const RATIO_PATTERN = /^\s*(\d+(?:\.\d+)?)\s*[:xX×]\s*(\d+(?:\.\d+)?)\s*$/
 const SIZE_MULTIPLE = 16
 const MAX_EDGE = 3840
@@ -369,3 +369,11 @@ const RESOLUTION_TIERS = [
   { label: '4K', side: 4096 },
 ]
 const RATIO_TOLERANCE = 0.04
+
+/** 从尺寸字符串解析宽高（上游 v0.9.11 providers/fal 使用；fork size 预设表语义不变） */
+export function parseImageDimensions(size: string) {
+  const match = size.match(SIZE_PATTERN)
+  if (!match) return null
+  const dimensions = { width: Number(match[1]), height: Number(match[2]) }
+  return hasImageDimensions(dimensions) ? dimensions : null
+}

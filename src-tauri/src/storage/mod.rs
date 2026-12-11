@@ -368,6 +368,29 @@ impl Storage {
         tx.commit()?;
         Ok(())
     }
+
+    /// 上游 v0.9.11：整体写入对话并按可选 ID 列表删除（conversations_update 命令使用），单个事务
+    pub fn write_conversations(
+        &self,
+        conversations: &[Doc],
+        deleted_ids: Option<&[String]>,
+    ) -> Result<()> {
+        let mut conn = self.lock();
+        let tx = conn.transaction()?;
+        let now = now_ms();
+        if let Some(ids) = deleted_ids {
+            for id in ids {
+                tx.execute("DELETE FROM agent_conversations WHERE id = ?1", [id])?;
+            }
+        } else {
+            tx.execute("DELETE FROM agent_conversations", [])?;
+        }
+        for doc in conversations {
+            put_doc(&tx, CONVERSATIONS, doc, now)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

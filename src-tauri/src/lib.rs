@@ -1,7 +1,9 @@
+mod cli;
 mod close_watch;
 mod data_dir;
 mod diagnostics;
 mod files;
+mod fs_util;
 mod http;
 mod migrate;
 mod proxy;
@@ -9,6 +11,7 @@ mod storage;
 mod update;
 
 use tauri::Manager;
+
 
 pub fn run() {
     // 日志、存储和 WebView2 都使用数据目录，需最先确定；有待迁移的更改时在此完成迁移
@@ -56,6 +59,7 @@ pub fn run() {
             storage::commands::conversation_put,
             storage::commands::conversations_clear,
             storage::commands::conversations_replace,
+            storage::commands::conversations_update,
             storage::commands::image_get,
             storage::commands::image_meta,
             storage::commands::image_dimensions_update,
@@ -63,6 +67,7 @@ pub fn run() {
             storage::commands::image_delete,
             storage::commands::images_clear,
             storage::commands::image_ids,
+            storage::commands::image_paths,
             storage::commands::image_stats,
             storage::commands::thumbnail_get,
             storage::commands::thumbnail_put,
@@ -74,6 +79,13 @@ pub fn run() {
             data_dir::data_dir_notice,
             data_dir::data_dir_pick,
             data_dir::data_dir_change,
+            cli::cli_ready,
+            cli::cli_progress,
+            cli::cli_respond,
+            cli::skill::skill_info,
+            cli::skill::skill_install,
+            cli::skill::skill_remove,
+            cli::skill::skill_open_dir,
             diagnostics::log_set_enabled,
             diagnostics::log_open_dir,
             files::save_file,
@@ -190,4 +202,12 @@ pub fn run() {
                 app.state::<files::Writes>().clear();
             }
         })
+}
+
+pub(crate) fn ipc_header<'a>(request: &'a tauri::ipc::Request<'_>, name: &str) -> &'a str {
+    request
+        .headers()
+        .get(name)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or_default()
 }

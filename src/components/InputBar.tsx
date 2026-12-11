@@ -1,3 +1,4 @@
+import { getInputImageLimit } from '../lib/inputImageLimits'
 import { lazy, Suspense, useRef, useEffect, useCallback, useState, useLayoutEffect, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ImageUp, Maximize2, SlidersHorizontal } from 'lucide-react'
@@ -2075,7 +2076,7 @@ export default function InputBar() {
         </div>
       )}
 
-      {showAddImageUrls && <AddImageUrlsModal onClose={() => setShowAddImageUrls(false)} />}
+      {showAddImageUrls && <AddImageUrlsModal inputImageLimit={getInputImageLimit(activeProfile)} onClose={() => setShowAddImageUrls(false)} />}
 
       {showSizePicker && (
         <Suspense fallback={null}>

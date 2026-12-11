@@ -83,6 +83,7 @@ export function getImageParameterControls(settings: AppSettings, profile: ApiPro
     watermark: { type: 'boolean', visible: family === 'seedream', disabledReason: family === 'seedream' ? undefined : '当前模型不使用水印参数' },
     google_search: { type: 'boolean', visible: family === 'gemini', disabledReason: search.googleSearch },
     image_search: { type: 'boolean', visible: family === 'gemini', disabledReason: search.imageSearch },
+    safety_tolerance: { type: 'enum', visible: false },
     thinking_level: {
       type: 'enum', visible: family === 'gemini', disabledReason: family !== 'gemini' ? '当前模型不提供思考等级选项' : thinking.reason,
       options: ['auto', 'minimal', 'low', 'medium', 'high'].map((value) => ({ label: value, value, disabledReason: value === 'auto' || thinking.levels.includes(value) ? undefined : '当前模型不支持此思考等级' })),

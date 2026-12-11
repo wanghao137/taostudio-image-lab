@@ -38,15 +38,6 @@ export function buildTransparentPrompt(prompt: string) {
   return `${prompt.trim()}\n\n${TRANSPARENT_PROMPT_TEMPLATE}`
 }
 
-export function getTransparentRequestParams(params: TaskParams): TaskParams {
-  return {
-    ...params,
-    output_format: params.output_format === 'jpeg' ? 'png' : params.output_format,
-    output_compression: params.output_format === 'webp' ? params.output_compression : null,
-    transparent_output: true,
-  }
-}
-
 export function createTransparentOutputMeta(prompt: string): TransparentOutputMeta {
   return {
     transparentOutput: true,
@@ -418,4 +409,13 @@ function clamp01(value: number) {
 
 function clampByte(value: number) {
   return Math.max(0, Math.min(255, Math.round(value)))
+}
+
+export function getTransparentRequestParams(params: TaskParams): TaskParams {
+  return {
+    ...params,
+    output_format: params.output_format === 'jpeg' ? 'png' : params.output_format,
+    output_compression: params.output_format === 'webp' ? params.output_compression : null,
+    transparent_output: true,
+  }
 }
